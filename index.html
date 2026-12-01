@@ -279,6 +279,8 @@ html,body{overscroll-behavior:none}#game,#game canvas{touch-action:none}
 #rotate .ph{width:54px;height:92px;border:5px solid #f6e6c4;border-radius:12px;position:relative;animation:rot 2.4s ease-in-out infinite}#rotate .ph::after{content:'';position:absolute;left:50%;bottom:5px;width:12px;height:3px;margin-left:-6px;border-radius:2px;background:#f6e6c4}
 @keyframes rot{0%,20%{transform:rotate(0)}50%,80%{transform:rotate(-90deg)}100%{transform:rotate(0)}}
 @media (orientation:portrait) and (pointer:coarse) and (max-width:900px){#rotate{display:flex}}
+#tSel #pDiffNote{align-self:end;margin:0 0 6px;font-size:11px;line-height:1.3}
+#tLeft #profList{margin-top:8px}#tLeft #contRow{display:flex;flex-direction:column;gap:4px}#tLeft #profList select{width:100%;min-width:0;font-size:11px}#tLeft #profList button{width:100%;margin-top:4px}
 </style></head><body><div id="rotate"><h2>The One With <b>The Trivia Game</b></h2><div class="ph"></div><p>Turn your phone sideways to play.</p><div class="tip"><b>Screen won't turn?</b> Rotation Lock may be on. Swipe down from the top-right corner to open Control Center, and tap the lock with the circular arrow to turn it off.</div></div><div id="loadCover"><h1>The One With <b>The Trivia Game</b></h1><div class="bar"><div id="loadBar"></div></div><p>Pouring the coffee…</p></div>
 <div id="wrap"><div id="holder"><div id="game">
  <canvas id="cv"></canvas>
@@ -344,6 +346,7 @@ html,body{overscroll-behavior:none}#game,#game canvas{touch-action:none}
      <canvas id="preview" width="140" height="72"></canvas>
      <input id="pName" maxlength="14" placeholder="Your name">
      <div id="tBtns"><button id="btnNew">New Game ▶</button><button id="btnVsT">👥 Couch Versus</button></div>
+     <div id="profList"></div>
     </div>
     <div id="tRight">
      <div class="row"><label>Shirt</label><div class="sw" id="pShirt"></div></div>
@@ -355,9 +358,8 @@ html,body{overscroll-behavior:none}#game,#game canvas{touch-action:none}
       <label>Outfit<select id="pOutfit"></select></label>
       <label>Trivia<select id="pDiff"></select></label>
       <label>Mode<select id="pMode"></select></label>
+      <div id="pDiffNote"></div>
      </div>
-     <div id="pDiffNote"></div>
-     <div id="profList"></div>
     </div>
    </div>
   </div>
@@ -3407,7 +3409,7 @@ function setupTitle(){const sw=(id,arr,key,isCol=true)=>{$(id).innerHTML=arr.map
  $('#pDiffNote').textContent=diffNote(pick.diff);drawPreview();
  const st=loadStore(),list=Object.values(st.saves).sort((a,b)=>(b.updated||0)-(a.updated||0));
  // saved players: one drop-down and a Continue button, however many there are
- $('#profList').innerHTML=list.length?`<div class="pl">Saved players</div><div id="contRow"><select id="pCont">${list.map(p=>`<option value="${esc(p.name)}">${esc(p.name)} · ${p.mode==='story'?(p.story&&p.story.done?'Story done':'Story S'+((p.story&&p.story.s||0)+1)):'Free Play'} · ${Object.keys(p.items||{}).length}/${ITEMS.length} · ${p.stars||0}★</option>`).join('')}</select><button id="btnCont">Continue ▶</button></div>`:'';
+ $('#profList').innerHTML=list.length?`<div class="pl">Saved players</div><div id="contRow"><select id="pCont">${list.map(p=>`<option value="${esc(p.name)}">${esc(p.name)} · ${p.mode==='story'?(p.story&&p.story.done?'Story done':'Story S'+((p.story&&p.story.s||0)+1)):'Free Play'} · ${Object.keys(p.items||{}).length}/${ITEMS.length}</option>`).join('')}</select><button id="btnCont">Continue ▶</button></div>`:'';
  if(list.length)$('#btnCont').onclick=()=>{const p=loadStore().saves[$('#pCont').value];if(p)begin(p,false)}}
 function begin(s,isNew){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();AC.resume();music.next=AC.currentTime+.2}catch(e){}S=s;S.equip=S.equip||{};S.eggs=S.eggs||{};refreshPlayer();$('#title').classList.add('hidden');$('#hud').classList.remove('hidden');
  // v1.8 widened the streets by three rows; saves from before then are moved to match

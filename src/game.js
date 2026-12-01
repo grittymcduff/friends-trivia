@@ -1543,7 +1543,7 @@ function setupTitle(){const sw=(id,arr,key,isCol=true)=>{$(id).innerHTML=arr.map
  $('#pDiffNote').textContent=diffNote(pick.diff);drawPreview();
  const st=loadStore(),list=Object.values(st.saves).sort((a,b)=>(b.updated||0)-(a.updated||0));
  // saved players: one drop-down and a Continue button, however many there are
- $('#profList').innerHTML=list.length?`<div class="pl">Saved players</div><div id="contRow"><select id="pCont">${list.map(p=>`<option value="${esc(p.name)}">${esc(p.name)} · ${p.mode==='story'?(p.story&&p.story.done?'Story done':'Story S'+((p.story&&p.story.s||0)+1)):'Free Play'} · ${Object.keys(p.items||{}).length}/${ITEMS.length} · ${p.stars||0}★</option>`).join('')}</select><button id="btnCont">Continue ▶</button></div>`:'';
+ $('#profList').innerHTML=list.length?`<div class="pl">Saved players</div><div id="contRow"><select id="pCont">${list.map(p=>`<option value="${esc(p.name)}">${esc(p.name)} · ${p.mode==='story'?(p.story&&p.story.done?'Story done':'Story S'+((p.story&&p.story.s||0)+1)):'Free Play'} · ${Object.keys(p.items||{}).length}/${ITEMS.length}</option>`).join('')}</select><button id="btnCont">Continue ▶</button></div>`:'';
  if(list.length)$('#btnCont').onclick=()=>{const p=loadStore().saves[$('#pCont').value];if(p)begin(p,false)}}
 function begin(s,isNew){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();AC.resume();music.next=AC.currentTime+.2}catch(e){}S=s;S.equip=S.equip||{};S.eggs=S.eggs||{};refreshPlayer();$('#title').classList.add('hidden');$('#hud').classList.remove('hidden');
  // v1.8 widened the streets by three rows; saves from before then are moved to match
