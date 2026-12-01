@@ -252,7 +252,9 @@ input{font-family:inherit!important}
 #game.busy #topRow,#game.busy #btnSet,#game.panel #topRow,#game.panel #btnSet{display:none}
 #joy{display:none;left:0;top:0;bottom:auto;margin:-55px 0 0 -55px}#joy.on{display:block}
 #game.touch #touch #ab{bottom:16px}
-html,body{overscroll-behavior:none}#game,#game canvas{touch-action:none}
+html,body{overscroll-behavior:none}
+body{position:fixed;inset:0;width:100%;height:100%}
+#wrap{box-sizing:border-box;overflow:hidden}#game,#game canvas{touch-action:none}
 
 /* ===== v2.2.1: easier reading. Pixel lettering stays for names, titles and the HUD; everything you read is in Nunito ===== */
 @font-face{font-family:'Nunito';font-weight:400;font-display:swap;src:url(fonts/nunito-latin-400-normal.woff2) format('woff2')}
@@ -3353,6 +3355,8 @@ addEventListener('keyup',e=>{keys[e.key]=false;if(KMAP[e.code])popDir(KMAP[e.cod
 addEventListener('blur',()=>{dirStack=[];for(const k in keys)keys[k]=false});
 function toggleMute(){muted=!muted;$('#btnSnd').textContent=muted?'🔇 Sound off':'🔊 Sound on';toast(muted?'Sound off':'Sound on')}
 let coarse=false,lastTS='';function syncTouch(){const k=state+coarse;if(k===lastTS)return;lastTS=k;$('#touch').classList.toggle('hidden',!coarse||!['world','dialog','fade'].includes(state))}
+// a touch-drag may scroll a panel only if something under the finger can actually scroll; otherwise the page would move
+function scrollsInside(t){for(let el=t;el&&el!==document.body;el=el.parentElement){if(el.scrollHeight>el.clientHeight+2){const o=getComputedStyle(el).overflowY;if(o==='auto'||o==='scroll')return true}}return false}
 function setupTouch(){coarse=matchMedia('(pointer:coarse)').matches;$('#game').classList.toggle('touch',coarse);
  // v2.2: the joystick appears wherever you put your thumb on the game and disappears when you let go.
  // A quick tap without dragging is still a tap (walk there / talk).
@@ -3372,7 +3376,7 @@ function setupTouch(){coarse=matchMedia('(pointer:coarse)').matches;$('#game').c
  cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);cv.addEventListener('lostpointercapture',end);
  // keep the page itself from scrolling, bouncing or swiping back while steering
  for(const ev of['touchstart','touchmove'])cv.addEventListener(ev,e=>e.preventDefault(),{passive:false});
- document.addEventListener('touchmove',e=>{if(!e.target.closest('#coll,#help,#mapP,#board,#title,#triv,#subway,#chapCard,#vs,.scroll'))e.preventDefault()},{passive:false});
+ document.addEventListener('touchmove',e=>{if(!e.target.closest('#coll,#help,#mapP,#board,#triv,#subway,#vs,.scroll')||!scrollsInside(e.target))e.preventDefault()},{passive:false});
  $('#btnA').addEventListener('pointerdown',e=>{e.preventDefault();pressA()});$('#btnB').addEventListener('pointerdown',e=>{e.preventDefault();pressB()})}
 $('#dlg').addEventListener('click',()=>{if(state==='dialog'&&!(dCur&&dCur.choices))dlgAdvance()});
 $('#tvNext').onclick=nextQ;
@@ -3427,7 +3431,9 @@ function confirmNew(){const b=$('#btnNew');if(b.dataset.arm){delete b.dataset.ar
 
 
 // Size the game to the part of the screen that's actually visible (mobile browser toolbars cover the rest)
-function fit(){const vv=window.visualViewport,w=vv?vv.width:innerWidth,h=vv?vv.height:innerHeight;const s=Math.min(w/640,h/416)*.98;const g=$('#game');g.style.transform=`scale(${s})`;$('#holder').style.width=640*s+'px';$('#holder').style.height=416*s+'px';
+function fit(){const vv=window.visualViewport,cs=getComputedStyle($('#wrap')),px=k=>parseFloat(cs[k])||0;
+ // v2.2.5: leave room for the notch and home bar (safe areas) so the game never spills past the screen
+ const w=(vv?vv.width:innerWidth)-px('paddingLeft')-px('paddingRight'),h=(vv?vv.height:innerHeight)-px('paddingTop')-px('paddingBottom');const s=Math.min(w/640,h/416)*.98;const g=$('#game');g.style.transform=`scale(${s})`;$('#holder').style.width=640*s+'px';$('#holder').style.height=416*s+'px';
  const wr=$('#wrap');wr.style.height=h+'px';wr.style.top=(vv?vv.offsetTop:0)+'px'}
 addEventListener('resize',fit);addEventListener('orientationchange',()=>setTimeout(fit,300));if(window.visualViewport){visualViewport.addEventListener('resize',fit);visualViewport.addEventListener('scroll',fit)}
 let last=performance.now(),saveT=0;
@@ -3444,6 +3450,7 @@ function drawTitleBg(){const sv=S;S={items:{},stars:0};player.px=15*16;player.py
 // on Android, the first tap also asks for full screen and locks landscape where the browser allows it
 document.addEventListener('pointerdown',function once(){document.removeEventListener('pointerdown',once,true);if(!matchMedia('(pointer:coarse)').matches)return;
  const el=document.documentElement;try{const r=el.requestFullscreen&&el.requestFullscreen({navigationUI:'hide'});if(r&&r.then)r.then(()=>screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(()=>{})).catch(()=>{})}catch(e){}},true);
+addEventListener('scroll',()=>{if(scrollX||scrollY)scrollTo(0,0)},{passive:true});
 ART_LOAD.started=true;artProgress();setTimeout(artReady,20000);
 requestAnimationFrame(loop);
 window.__game={get state(){return state},get S(){return S},get player(){return player},get npcs(){return npcs},get zone(){return Zn&&Zn.id},interact,pressA,answer,warp,openColl,closePanels,startTrivia,sitCouch};

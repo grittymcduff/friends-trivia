@@ -252,7 +252,9 @@ input{font-family:inherit!important}
 #game.busy #topRow,#game.busy #btnSet,#game.panel #topRow,#game.panel #btnSet{display:none}
 #joy{display:none;left:0;top:0;bottom:auto;margin:-55px 0 0 -55px}#joy.on{display:block}
 #game.touch #touch #ab{bottom:16px}
-html,body{overscroll-behavior:none}#game,#game canvas{touch-action:none}
+html,body{overscroll-behavior:none}
+body{position:fixed;inset:0;width:100%;height:100%}
+#wrap{box-sizing:border-box;overflow:hidden}#game,#game canvas{touch-action:none}
 
 /* ===== v2.2.1: easier reading. Pixel lettering stays for names, titles and the HUD; everything you read is in Nunito ===== */
 @font-face{font-family:'Nunito';font-weight:400;font-display:swap;src:url(fonts/nunito-latin-400-normal.woff2) format('woff2')}
