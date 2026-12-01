@@ -6,7 +6,7 @@ A private, Pokémon-style pixel-art trivia adventure set in Friends' Greenwich V
 
 ## v2.2.4: Sideways on phones
 
-- Holding a phone upright shows a "Turn your phone sideways to play" screen; the game appears as soon as it's turned. iPhones can't be forced to rotate from a web page, so this is the prompt instead. On Android the first tap also goes full screen and locks landscape where the browser allows it.
+- Holding a phone upright shows a "Turn your phone sideways to play" screen (with a tip about turning off Rotation Lock); the game appears as soon as it's turned. iPhones can't be forced to rotate from a web page, so this is the prompt instead. On Android the first tap also goes full screen and locks landscape where the browser allows it.
 
 ## v2.2.3: Fairer answers, tidier subway
 
