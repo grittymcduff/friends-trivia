@@ -820,6 +820,13 @@ function setupHelpDiff(){if(!S)return;S.diff=S.diff||'fan';diffButtons('#hDiff',
 const PKEY='friendsTrivia_profiles';
 function loadStore(){let st=null;try{st=JSON.parse(localStorage.getItem(PKEY)||'null')}catch(e){}if(!st||!st.saves)st={cur:null,saves:{},imports:{}};st.imports=st.imports||{};
  try{const old=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');if(old&&old.v===1&&!st.saves[old.name]){st.saves[old.name]=old;st.cur=old.name}}catch(e){}return st}
+// v2.2.6: remove a saved player (asks first, right in the panel; no pop-up)
+function setupRemove(){const b=$('#btnDel');if(!b)return;const ask=$('#delAsk'),sel=$('#pCont');
+ const row=$('#contBtns');b.onclick=()=>{$('#delMsg').textContent=`Remove ${sel.value} for good?`;ask.classList.remove('hidden');row.classList.add('hidden')};
+ $('#delNo').onclick=()=>{ask.classList.add('hidden');row.classList.remove('hidden')};
+ $('#delYes').onclick=()=>{const name=sel.value,st=loadStore();delete st.saves[name];delete st.imports[name];if(st.cur===name)st.cur=Object.keys(st.saves)[0]||null;
+  try{const old=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');if(old&&old.name===name)localStorage.removeItem(SAVE_KEY)}catch(e){}
+  writeStore(st);toast(`${name} removed`);setupTitle()}}
 function writeStore(st){try{localStorage.setItem(PKEY,JSON.stringify(st))}catch(e){}}
 function save(){if(!S)return;S.zone=Zn?Zn.id:S.zone;S.x=player.x;S.y=player.y;S.dir=player.dir;S.updated=Date.now();const st=loadStore();st.saves[S.name]=S;st.cur=S.name;writeStore(st);try{localStorage.removeItem(SAVE_KEY)}catch(e){}}
 function loadSave(){const st=loadStore();return st.cur&&st.saves[st.cur]||null}
@@ -1545,7 +1552,8 @@ function setupTitle(){const sw=(id,arr,key,isCol=true)=>{$(id).innerHTML=arr.map
  $('#pDiffNote').textContent=diffNote(pick.diff);drawPreview();
  const st=loadStore(),list=Object.values(st.saves).sort((a,b)=>(b.updated||0)-(a.updated||0));
  // saved players: one drop-down and a Continue button, however many there are
- $('#profList').innerHTML=list.length?`<div class="pl">Saved players</div><div id="contRow"><select id="pCont">${list.map(p=>`<option value="${esc(p.name)}">${esc(p.name)} · ${p.mode==='story'?(p.story&&p.story.done?'Story done':'Story S'+((p.story&&p.story.s||0)+1)):'Free Play'} · ${Object.keys(p.items||{}).length}/${ITEMS.length}</option>`).join('')}</select><button id="btnCont">Continue ▶</button></div>`:'';
+ $('#profList').innerHTML=list.length?`<div class="pl">Saved players</div><div id="contRow"><select id="pCont">${list.map(p=>`<option value="${esc(p.name)}">${esc(p.name)} · ${p.mode==='story'?(p.story&&p.story.done?'Story done':'Story S'+((p.story&&p.story.s||0)+1)):'Free Play'} · ${Object.keys(p.items||{}).length}/${ITEMS.length}</option>`).join('')}</select><div id="contBtns"><button id="btnCont">Continue ▶</button><button id="btnDel" title="Remove this player" aria-label="Remove this player">🗑</button></div><div id="delAsk" class="hidden"><span id="delMsg"></span><div><button id="delYes">Remove</button><button id="delNo">Keep</button></div></div></div>`:'';
+ setupRemove();
  if(list.length)$('#btnCont').onclick=()=>{const p=loadStore().saves[$('#pCont').value];if(p)begin(p,false)}}
 function begin(s,isNew){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();AC.resume();music.next=AC.currentTime+.2}catch(e){}S=s;S.equip=S.equip||{};S.eggs=S.eggs||{};refreshPlayer();$('#title').classList.add('hidden');$('#hud').classList.remove('hidden');
  // v1.8 widened the streets by three rows; saves from before then are moved to match

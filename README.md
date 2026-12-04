@@ -6,6 +6,10 @@ A private, Pokémon-style pixel-art trivia adventure set in Friends' Greenwich V
 
 The game is served from pixellabarcade.com by a Cloudflare Worker that reads this repo's GitHub Pages site, so pushing here still publishes it. The old github.io address now carries a player's saves to the new address (the first script in `src/shell.html`); add `?stay=1` to the old address to skip that while testing. A copy installed on a phone's home screen is left where it is, since it keeps its own saves.
 
+## v2.2.6: Remove a saved player
+
+- Next to **Continue** on the title screen there's a 🗑 button. It asks first, right in the panel (Remove / Keep), then deletes that player's save for good.
+
 ## v2.2.4: Sideways on phones
 
 - Holding a phone upright shows a "Turn your phone sideways to play" screen (with a tip about turning off Rotation Lock); the game appears as soon as it's turned. iPhones can't be forced to rotate from a web page, so this is the prompt instead. On Android the first tap also goes full screen and locks landscape where the browser allows it.
