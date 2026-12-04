@@ -2,7 +2,9 @@
 
 A private, Pokémon-style pixel-art trivia adventure set in Friends' Greenwich Village. Walk the block, step into Central Perk, get quizzed by the regulars, and fill your shelf with collectibles from the show.
 
-**Play:** open `index.html` in a browser, or turn on GitHub Pages for this repo (Settings → Pages → deploy from `main`, root folder).
+**Play:** https://trivia.pixellabarcade.com/ (or open `index.html` in a browser).
+
+The game is served from pixellabarcade.com by a Cloudflare Worker that reads this repo's GitHub Pages site, so pushing here still publishes it. The old github.io address now carries a player's saves to the new address (the first script in `src/shell.html`); add `?stay=1` to the old address to skip that while testing. A copy installed on a phone's home screen is left where it is, since it keeps its own saves.
 
 ## v2.2.4: Sideways on phones
 
