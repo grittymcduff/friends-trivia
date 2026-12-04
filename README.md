@@ -8,6 +8,8 @@ The game is served from pixellabarcade.com by a Cloudflare Worker that reads thi
 
 ## v2.3: Cloud save
 
+- A small one-time note in the corner of the title screen points out the new cloud save (once per device, only when not signed in; it fades away after 12 seconds).
+
 - **☁️ Cloud save** on the title screen (and in Settings) signs in with Google. Every saved player is then kept on that account too, so the same players show up on any phone, tablet or computer. The game still saves on the device as before.
 - Devices merge player by player: the most recently played copy of each player wins, and removing a player on one device removes it everywhere. It syncs a few seconds after each save, when the app is put away, and when you come back to the title screen.
 - Runs on the game's own Supabase project (`ecvvfaxbsgrcybogtcyr`) with its own Google sign-in. Setup: `server/ft_cloud_saves.sql` run in the SQL editor; `https://trivia.pixellabarcade.com` as the Site URL and a Redirect URL; Google provider enabled with a web client whose redirect URI is `https://ecvvfaxbsgrcybogtcyr.supabase.co/auth/v1/callback`. Privacy page: `privacy.html`.

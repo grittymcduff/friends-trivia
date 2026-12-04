@@ -38,7 +38,7 @@ async function fcInit(){
  const q=new URLSearchParams(location.search),h=new URLSearchParams(location.hash.slice(1));
  const back=q.has('code')||q.has('error')||h.has('access_token')||h.has('error');
  let has=false;try{has=!!localStorage.getItem(FC_AUTH)}catch(e){}
- if(!back&&!has){FC.ready=true;fcUI();return}
+ if(!back&&!has){FC.ready=true;fcUI();setTimeout(fcNewsWhenReady,800);return}
  try{const sb=await fcSb();sb.auth.onAuthStateChange((ev,sess)=>{const u=sess&&sess.user;FC.user=u&&!u.is_anonymous?u:null;fcUI()});
   const{data}=await sb.auth.getSession();const u=data&&data.session&&data.session.user;FC.user=u&&!u.is_anonymous?u:null}
  catch(e){FC.err=String(e&&e.message||e)}
@@ -46,7 +46,8 @@ async function fcInit(){
  if(back){try{history.replaceState(null,'',location.pathname)}catch(e){}}
  FC.ready=true;fcUI();
  if(bad){toast('☁️ Google sign-in didn\'t finish. Try again in a moment.');return}
- if(FC.user){if(back)toast('☁️ Signed in as '+fcWho());fcSync()}}
+ if(FC.user){if(back)toast('☁️ Signed in as '+fcWho());fcSync()}else setTimeout(fcNewsWhenReady,800)}
+function fcNewsWhenReady(){if(typeof ART_LOAD!=='undefined'&&!ART_LOAD.done){setTimeout(fcNewsWhenReady,400);return}setTimeout(fcNews,900)}
 async function fcSignIn(){if(S&&state!=='title')save();
  try{const sb=await fcSb();const r=await sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname}});if(r.error)throw r.error}
  catch(e){toast('☁️ Couldn\'t start Google sign-in. Try again in a moment.')}}
@@ -84,3 +85,12 @@ function fcUI(){const b=$('#btnCloud');if(b)b.textContent=FC.user?'☁️ Cloud:
   $('#fcSync').onclick=()=>fcSync();$('#fcOut').onclick=fcSignOut}
  $('#fcX').onclick=()=>p.classList.add('hidden')}
 function openCloud(){const p=$('#cloudP');p.classList.remove('hidden');$('#setMenu').classList.add('hidden');fcUI();if(FC.user&&!FC.busy)fcSync()}
+
+/* v2.3.1: a small one-time note on the title screen about cloud save, for anyone not signed in.
+   Shown once per device, a moment after the title appears; it slides away on its own after 12 s. */
+function fcNews(){let seen=false;try{seen=!!localStorage.getItem('friendsTrivia_newsCloud')}catch(e){}
+ if(seen||FC.user||state!=='title')return;const el=$('#cloudNews');if(!el)return;
+ try{localStorage.setItem('friendsTrivia_newsCloud','1')}catch(e){}
+ const hide=()=>el.classList.remove('on');
+ $('#cnGo').onclick=()=>{hide();openCloud()};$('#cnX').onclick=hide;
+ setTimeout(()=>{if(state==='title')el.classList.add('on')},300);setTimeout(hide,12300)}

@@ -320,6 +320,10 @@ body{position:fixed;inset:0;width:100%;height:100%}
 #cloudP{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:330px;z-index:50;padding:12px 16px;font-size:12.5px;line-height:1.45;pointer-events:auto}
 #cloudP h3{margin:0 0 6px;font-size:15px}#cloudP p{margin:0 0 8px}#cloudP .sm{font-size:11px;color:#6a5a4a}#cloudP .err{color:#a0402a}
 #cloudP .row{display:flex;gap:6px;flex-wrap:wrap}#cloudP button{font-size:12px;padding:5px 10px}#cloudP .go{background:linear-gradient(#ffe27a,#f2c23a)}
+#cloudNews{position:absolute;right:12px;bottom:12px;z-index:40;width:220px;padding:8px 10px;font-size:11px;line-height:1.35;display:flex;flex-direction:column;gap:3px;pointer-events:auto;
+ opacity:0;transform:translateY(10px);transition:opacity .4s,transform .4s;visibility:hidden;border-color:#7aa3d6;box-shadow:0 0 0 2px #cfe2f7,0 4px 12px rgba(0,0,0,.35)}
+#cloudNews.on{opacity:1;transform:none;visibility:visible}#cloudNews b{font-size:12px;color:#2f5f96}#cloudNews div{display:flex;gap:5px;margin-top:3px}
+#cloudNews button{font-size:11px;padding:3px 9px}#cnGo{flex:1;background:linear-gradient(#e9f3ff,#cfe2f7)}#cnX{padding:3px 7px!important}
 </style></head><body><div id="rotate"><h2>The One With <b>The Trivia Game</b></h2><div class="ph"></div><p>Turn your phone sideways to play.</p><div class="tip"><b>Screen won't turn?</b> Rotation Lock may be on. Swipe down from the top-right corner to open Control Center, and tap the lock with the circular arrow to turn it off.</div></div><div id="loadCover"><h1>The One With <b>The Trivia Game</b></h1><div class="bar"><div id="loadBar"></div></div><p>Pouring the coffee…</p></div>
 <div id="wrap"><div id="holder"><div id="game">
  <canvas id="cv"></canvas>
@@ -338,6 +342,7 @@ body{position:fixed;inset:0;width:100%;height:100%}
  </div>
  <div id="toast" class="box"></div>
  <div id="cloudP" class="box hidden"></div>
+ <div id="cloudNews" class="box"><b>✨ New: Cloud save</b><span>Sign in with Google to keep your players on any phone or computer.</span><div><button id="cnGo">Try it</button><button id="cnX" aria-label="Dismiss">✕</button></div></div>
  <div id="storyBanner" class="box"><b id="sbSea"></b><span id="sbGoal"></span></div>
  <div id="dlg" class="box hidden"><div id="dlgName"></div><div id="dlgText"></div><div id="dlgChoices"></div><div id="dlgMore">▼</div></div>
  <div id="triv" class="box hidden">
