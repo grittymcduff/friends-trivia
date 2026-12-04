@@ -10,7 +10,7 @@ The game is served from pixellabarcade.com by a Cloudflare Worker that reads thi
 
 - **☁️ Cloud save** on the title screen (and in Settings) signs in with Google. Every saved player is then kept on that account too, so the same players show up on any phone, tablet or computer. The game still saves on the device as before.
 - Devices merge player by player: the most recently played copy of each player wins, and removing a player on one device removes it everywhere. It syncs a few seconds after each save, when the app is put away, and when you come back to the title screen.
-- Uses the same Supabase project and Google sign-in as Gridiron Dino Quest, with its own table. One-time setup: run `server/ft_cloud_saves.sql` in the Supabase SQL editor, and add `https://trivia.pixellabarcade.com` to Authentication → URL Configuration → Redirect URLs.
+- Runs on the game's own Supabase project (`ecvvfaxbsgrcybogtcyr`) with its own Google sign-in. Setup: `server/ft_cloud_saves.sql` run in the SQL editor; `https://trivia.pixellabarcade.com` as the Site URL and a Redirect URL; Google provider enabled with a web client whose redirect URI is `https://ecvvfaxbsgrcybogtcyr.supabase.co/auth/v1/callback`. Privacy page: `privacy.html`.
 
 ## v2.2.6: Remove a saved player
 

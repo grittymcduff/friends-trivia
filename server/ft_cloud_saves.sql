@@ -1,5 +1,5 @@
 -- Friends trivia: cloud saves for players signed in with Google.
--- Uses the same Supabase project (and Google sign-in) as Gridiron Dino Quest, with its own table.
+-- Runs in the trivia game's own Supabase project (ecvvfaxbsgrcybogtcyr).
 -- One row per account holding every saved player from that account: {saves:{name:save}, gone:{name:time}}.
 -- Players never touch the table directly: they use the two functions below, which only work for a
 -- signed-in Google account and only on that account's own row. Safe to run more than once.

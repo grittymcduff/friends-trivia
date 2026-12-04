@@ -1,12 +1,12 @@
 /* =====================================================================
    v2.3 Cloud saves (sign in with Google).
    The game keeps saving on this device as always. Signed in, every saved player is also kept on the
-   player's Google account (Supabase table ft_saves, same project and Google sign-in as Gridiron Dino
-   Quest; see server/ft_cloud_saves.sql), so the same players show up on any phone or computer.
+   player's Google account (Supabase table ft_saves in the game's own project;
+   see server/ft_cloud_saves.sql), so the same players show up on any phone or computer.
    Devices merge player by player: the most recently played copy of each player wins, and a player
    removed on one device (a "gone" mark) is removed everywhere.
    ===================================================================== */
-const FC={url:'https://hqozayzhguqbsfahuruc.supabase.co',key:'sb_publishable_8Fmhu0ldNTpAIZnzmEdQjg_4DQU_23h',
+const FC={url:'https://ecvvfaxbsgrcybogtcyr.supabase.co',key:'sb_publishable_Rv-1hy2mJ5fTpRx0PQHsKA_liv1J9mP',
  lib:'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js',
  sb:null,user:null,busy:false,timer:0,err:null,last:0,ready:false};
 const FC_META='friendsTrivia_cloud',FC_AUTH='ft-auth';
