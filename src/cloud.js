@@ -74,7 +74,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&FC.user&&f
 function fcUI(){const b=$('#btnCloud');if(b)b.textContent=FC.user?'☁️ Cloud: on':'☁️ Cloud save';const s=$('#btnSetCloud');if(s)s.textContent=FC.user?'☁️ Cloud save: on':'☁️ Cloud save';
  const p=$('#cloudP');if(!p||p.classList.contains('hidden'))return;
  if(!FC.user){p.innerHTML=`<h3>☁️ Cloud save</h3><p>Sign in with Google to keep your players on your account. Then they'll be waiting on any phone, tablet or computer you play on.</p>
-  <p class="sm">Your game keeps saving on this device either way. Only your players' progress is stored; nothing is posted or shared.</p>
+  <p class="sm">Your game keeps saving on this device either way. Only your players' progress is stored; nothing is posted or shared. <a href="privacy.html" target="_blank" rel="noopener">Privacy</a></p>
   <div class="row"><button id="fcIn" class="go">Sign in with Google</button><button id="fcX">Not now</button></div>`;
   $('#fcIn').onclick=fcSignIn}
  else{const n=Object.keys(loadStore().saves||{}).length;
