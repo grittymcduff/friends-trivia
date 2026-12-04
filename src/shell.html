@@ -316,6 +316,10 @@ body{position:fixed;inset:0;width:100%;height:100%}
 #contBtns{display:flex;gap:5px}#contBtns #btnCont{flex:1;margin:0!important}#tLeft #profList #btnDel{width:38px!important;flex:none;margin:0!important;padding:0;font-size:14px}
 #delAsk{padding:5px 7px;border:2px solid #c0503a;border-radius:8px;background:#fff1e8;font-size:11px;line-height:1.35;color:#5a2216}
 #delAsk div{display:flex;gap:6px;margin-top:4px}#delAsk button{flex:1;font-size:11px;padding:4px 6px;margin:0!important}#delYes{background:linear-gradient(#f07a62,#c8452e)!important;color:#fff!important}
+#tBox{position:relative}#btnCloud{position:absolute;right:10px;top:8px;font-size:11px;padding:3px 9px;background:linear-gradient(#e9f3ff,#cfe2f7)}
+#cloudP{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:330px;z-index:50;padding:12px 16px;font-size:12.5px;line-height:1.45;pointer-events:auto}
+#cloudP h3{margin:0 0 6px;font-size:15px}#cloudP p{margin:0 0 8px}#cloudP .sm{font-size:11px;color:#6a5a4a}#cloudP .err{color:#a0402a}
+#cloudP .row{display:flex;gap:6px;flex-wrap:wrap}#cloudP button{font-size:12px;padding:5px 10px}#cloudP .go{background:linear-gradient(#ffe27a,#f2c23a)}
 </style></head><body><div id="rotate"><h2>The One With <b>The Trivia Game</b></h2><div class="ph"></div><p>Turn your phone sideways to play.</p><div class="tip"><b>Screen won't turn?</b> Rotation Lock may be on. Swipe down from the top-right corner to open Control Center, and tap the lock with the circular arrow to turn it off.</div></div><div id="loadCover"><h1>The One With <b>The Trivia Game</b></h1><div class="bar"><div id="loadBar"></div></div><p>Pouring the coffee…</p></div>
 <div id="wrap"><div id="holder"><div id="game">
  <canvas id="cv"></canvas>
@@ -328,10 +332,12 @@ body{position:fixed;inset:0;width:100%;height:100%}
   <div id="setMenu" class="box hidden">
    <button id="btnSnd">🔊 Sound on</button>
    <label id="musVolBox" title="Music volume">🎵 Music<input id="musVol" type="range" min="0" max="100" step="1"></label>
+   <button id="btnSetCloud">☁️ Cloud save</button>
    <button id="btnZoom">🔍 Normal</button>
   </div>
  </div>
  <div id="toast" class="box"></div>
+ <div id="cloudP" class="box hidden"></div>
  <div id="storyBanner" class="box"><b id="sbSea"></b><span id="sbGoal"></span></div>
  <div id="dlg" class="box hidden"><div id="dlgName"></div><div id="dlgText"></div><div id="dlgChoices"></div><div id="dlgMore">▼</div></div>
  <div id="triv" class="box hidden">
@@ -373,7 +379,7 @@ body{position:fixed;inset:0;width:100%;height:100%}
   <div id="importMsg"></div><small class="muted">Score: 100 per story item, 150 per superfan extra, 50 per sighting, 5 per correct answer, +500 for finishing.</small></div>
  <div id="travel"><canvas id="travelCv" width="480" height="270"></canvas><div id="travelText"></div></div>
  <div id="title">
-  <div id="tBox" class="box">
+  <div id="tBox" class="box"><button id="btnCloud">☁️ Cloud save</button>
    <h1>The One With <span>The Trivia Game</span></h1>
    <div class="sub">A Greenwich Village adventure · made with love</div>
    <div id="tGrid">
@@ -407,6 +413,7 @@ body{position:fixed;inset:0;width:100%;height:100%}
 /*MAPS*/
 /*DOORART*/
 /*STORY*/
+/*CLOUD*/
 /*GAME*/
 </script>
 <!-- GoatCounter visitor stats (anonymous, no cookies): counted only at trivia.pixellabarcade.com, under the /friends-trivia/ page path. -->

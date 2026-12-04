@@ -824,11 +824,11 @@ function loadStore(){let st=null;try{st=JSON.parse(localStorage.getItem(PKEY)||'
 function setupRemove(){const b=$('#btnDel');if(!b)return;const ask=$('#delAsk'),sel=$('#pCont');
  const row=$('#contBtns');b.onclick=()=>{$('#delMsg').textContent=`Remove ${sel.value} for good?`;ask.classList.remove('hidden');row.classList.add('hidden')};
  $('#delNo').onclick=()=>{ask.classList.add('hidden');row.classList.remove('hidden')};
- $('#delYes').onclick=()=>{const name=sel.value,st=loadStore();delete st.saves[name];delete st.imports[name];if(st.cur===name)st.cur=Object.keys(st.saves)[0]||null;
+ $('#delYes').onclick=()=>{const name=sel.value,st=loadStore();delete st.saves[name];delete st.imports[name];st.gone=st.gone||{};st.gone[name]=Date.now();if(st.cur===name)st.cur=Object.keys(st.saves)[0]||null;
   try{const old=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');if(old&&old.name===name)localStorage.removeItem(SAVE_KEY)}catch(e){}
-  writeStore(st);toast(`${name} removed`);setupTitle()}}
+  writeStore(st);toast(`${name} removed`);setupTitle();try{fcDirty()}catch(e){}}}
 function writeStore(st){try{localStorage.setItem(PKEY,JSON.stringify(st))}catch(e){}}
-function save(){if(!S)return;S.zone=Zn?Zn.id:S.zone;S.x=player.x;S.y=player.y;S.dir=player.dir;S.updated=Date.now();const st=loadStore();st.saves[S.name]=S;st.cur=S.name;writeStore(st);try{localStorage.removeItem(SAVE_KEY)}catch(e){}}
+function save(){if(!S)return;S.zone=Zn?Zn.id:S.zone;S.x=player.x;S.y=player.y;S.dir=player.dir;S.updated=Date.now();const st=loadStore();st.saves[S.name]=S;st.cur=S.name;if(st.gone)delete st.gone[S.name];writeStore(st);try{localStorage.removeItem(SAVE_KEY)}catch(e){}try{fcDirty()}catch(e){}}
 function loadSave(){const st=loadStore();return st.cur&&st.saves[st.cur]||null}
 
 /* ===================== Zones, collision, movement ===================== */
@@ -1527,6 +1527,7 @@ $('#btnHelp').onclick=()=>{if(state==='world')openHelp()};
 $('#btnSnd').onclick=toggleMute;$('#objTag').onclick=()=>{if(STORY_ON()&&state==='world'&&!storyState().done)showSeasonCard(storyState().s)};{const r=$('#musVol');if(r){r.value=musicVol;r.oninput=()=>setMusicVol(+r.value)}}
 $('#btnZoom').onclick=()=>cycleZoom();
 $('#boardClose').onclick=closeBoard;   // v2.2: leaderboard buttons removed (a live one may come later)
+$('#btnCloud').onclick=openCloud;$('#btnSetCloud').onclick=openCloud;
 $('#btnSet').onclick=e=>{e.stopPropagation();$('#setMenu').classList.toggle('hidden')};
 document.addEventListener('pointerdown',e=>{const m=$('#setMenu');if(!m.classList.contains('hidden')&&!m.contains(e.target)&&e.target.id!=='btnSet')m.classList.add('hidden')});
 $('#btnCopy').onclick=()=>{const t=$('#myCode');t.select();let ok=false;try{navigator.clipboard.writeText(t.value).then(()=>{$('#importMsg').textContent='Copied! Text it to her (or paste it anywhere).'}).catch(()=>{$('#importMsg').textContent='Select the code above and copy it.'});ok=true}catch(e){}if(!ok)$('#importMsg').textContent='Select the code above and copy it.'};
@@ -1591,6 +1592,7 @@ function drawTitleBg(){const sv=S;S={items:{},stars:0};player.px=15*16;player.py
 document.addEventListener('pointerdown',function once(){document.removeEventListener('pointerdown',once,true);if(!matchMedia('(pointer:coarse)').matches)return;
  const el=document.documentElement;try{const r=el.requestFullscreen&&el.requestFullscreen({navigationUI:'hide'});if(r&&r.then)r.then(()=>screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(()=>{})).catch(()=>{})}catch(e){}},true);
 addEventListener('scroll',()=>{if(scrollX||scrollY)scrollTo(0,0)},{passive:true});
+try{fcInit()}catch(e){}
 ART_LOAD.started=true;artProgress();setTimeout(artReady,20000);
 requestAnimationFrame(loop);
 window.__game={get state(){return state},get S(){return S},get player(){return player},get npcs(){return npcs},get zone(){return Zn&&Zn.id},interact,pressA,answer,warp,openColl,closePanels,startTrivia,sitCouch};
