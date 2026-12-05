@@ -855,7 +855,7 @@ function loadZone(id,x,y,dir,nosave){Zn=ZONES[id];const eggNpcs=spawnEggs(nosave
  taxis=[];let k=0;for(const tr of Zn.taxiRows)for(let i=0;i<tr.n;i++){const taxi=(k++%3)!==2;taxis.push({row:tr.row,dir:tr.dir,x:(i+.3+R()*.4)*Zn.w*16/tr.n,sp:44+R()*16,honk:0,taxi,model:taxi?(k%2?'90':''):CAR_MODELS[k%4],col:taxi?'#f2c230':['#3b6fb6','#8f2f2f','#6a8f4a','#c9c9cf'][k%4],
   rows:tr.dir<0?[tr.row-1,tr.row]:[tr.row-1,tr.row],by:Zn.laneY?(tr.dir<0?Zn.laneY-3:Zn.laneY+38):tr.row*16+17})}
  player.x=player.fx=x;player.y=player.fy=y;player.px=x*16;player.py=y*16;player.dir=dir;player.moving=false;player.sit=null;clickPath=null;clickMark=null;
- $('#zoneTag').textContent=Zn.name;spawnWalkers();updObjective();if(!nosave){S.zone=id;save()}}
+ $('#zoneTag').textContent=Zn.name;spawnWalkers();updObjective();if(S&&!nosave){S.zv=S.zv||{};if(!S.zv[Zn.id]){S.zv[Zn.id]=1;if(Object.keys(S.zv).length>1)addScore(PTS.place,'New place: '+Zn.name)}}if(!nosave){S.zone=id;save()}}
 function taxiAt(x,y){return taxis.some(t=>t.rows.includes(y)&&x*16<t.x+CAR_LEN&&x*16+16>t.x)}
 function npcAt(x,y,skip){return npcs.find(n=>n!==skip&&n.x===x&&n.y===y)}
 function blocked(x,y){if(x<0||y<0||x>=Zn.w||y>=Zn.h)return true;return!!(solid[y*Zn.w+x]||npcAt(x,y)||taxiAt(x,y))}
@@ -967,7 +967,22 @@ const TALK={
   if(n.quiz&&!n.asked){lines.push({text:"Hey, quick question, settle a bet for me?",choices:[{label:'Sure',fn:()=>{n.asked=true;startTrivia({who:n,tags:'easy',n:1,need:1,quick:true,win:"Ha! Knew it. Thanks!",lose:"Huh. Guess we both learned something."})}},{label:'No time',fn:()=>{}}]})}
   say(lines)}};
 // v1.5: hidden collectibles. Find the spot, answer one question about it, and it goes on your shelf.
-function giveItem(id){if(S.items[id])return;S.items[id]=Date.now();save();updHud();SFX.ok();toast('New collectible: '+ITEM(id).name)}
+/* v2.5 Score: the leaderboard number, meant to show how well you know the show.
+   Questions are worth more the harder they are, and a streak of right answers multiplies them.
+   A question already answered right before is only worth a tenth the second time, so replaying
+   easy quizzes can't buy a high score. Keepsakes (the hard-to-find Superfan Extras far more), secret
+   sightings, story steps and new places add to it too. */
+const PTS={easy:50,norm:100,hard:200,sf:300,again:.1,item:300,bonusItem:1000,egg:400,step:100,season:500,finale:2500,place:50,perfect:250};
+function qPts(q){const t=qTags(q);return t.includes('sf')?PTS.sf:t.includes('hard')?PTS.hard:t.includes('easy')?PTS.easy:PTS.norm}
+function streakMul(n){return n>=10?2:n>=5?1.5:n>=3?1.2:1}
+function addScore(n,why,quiet){if(!S||!n)return 0;n=Math.round(n);S.score=(S.score||0)+n;updHud();if(why&&!quiet)scorePop(`+${n.toLocaleString()} · ${why}`);return n}
+function scorePop(t){const el=$('#scorePop');if(!el)return;el.textContent=t;el.classList.remove('on');void el.offsetWidth;el.classList.add('on')}
+// saves from before scores existed get a fair starting score from what they've already done
+function backfillScore(s){if(s.score!=null)return;let n=(s.stars|0)*80;
+ for(const id in s.items||{}){const it=ITEMS.find(i=>i.id===id);n+=it&&it.bonus?PTS.bonusItem:PTS.item}
+ n+=Object.keys(s.eggs||{}).length*PTS.egg;if(s.mode==='story'&&s.story){const st=s.story;n+=(st.done?STORY.length:st.s|0)*(PTS.season+4*PTS.step)+(st.k|0)*PTS.step+(st.done?PTS.finale:0)}
+ s.score=n;s.right=s.right||{}}
+function giveItem(id){if(S.items[id])return;S.items[id]=Date.now();const b=ITEM(id).bonus;addScore(b?PTS.bonusItem:PTS.item,b?'Superfan Extra!':'Keepsake',true);save();updHud();SFX.ok();toast(`New collectible: ${ITEM(id).name} · +${(b?PTS.bonusItem:PTS.item).toLocaleString()}`)}
 function collectAct(a){if(S.items[a.item]){say(a.have.split('\n'));return}
  const ch=shuffle(a.answers.map((t,i)=>({label:t,fn:()=>{if(i===0){giveItem(a.item);say([{text:a.win},{text:`(${ITEM(a.item).name} added to your shelf. Press C to see it.)`}])}else say([{text:a.lose}])}})));
  say([...a.lines.map(t=>({text:t})),{text:a.q,choices:ch}])}
@@ -1048,7 +1063,7 @@ function startTrivia(o){const tags=o.tags==='all'?null:o.tags.split(' '),d=S.dif
  TV=Object.assign({qs:pool.slice(0,o.n),k:0,score:0,answered:false,res:[]},o);state='trivia';
  $('#triv').classList.remove('hidden');$('#triv').classList.toggle('quick',!!o.quick);$('#tvRes').classList.add('hidden');$('#tvBody').classList.remove('hidden');
  $('#tvName').textContent=o.who.name||(o.quick?'Quick Question':'Trivia');
- tvPortrait($('#tvPortrait'),o.who);TV.streak=0;$('#tvSay').textContent='';$('#tvStreak').textContent='';
+ tvPortrait($('#tvPortrait'),o.who);TV.streak=0;TV.pts=0;$('#tvSay').textContent='';$('#tvStreak').textContent='';
  if(!o.quick){$('#tvCardT').textContent=tvTitle(o.who);const cd=$('#tvCard');cd.classList.remove('on');void cd.offsetWidth;cd.classList.add('on');cd.onclick=()=>cd.classList.remove('on')}
 
  renderQ()}
@@ -1087,12 +1102,13 @@ function renderQ(){const q=TV.qs[TV.k];TV.answered=false;$('#tvSay').textContent
 function answer(i){if(!TV||TV.answered)return;const q=TV.qs[TV.k],ok=TV.opts[i]===q.a[0];TV.answered=true;TV.res=TV.res||[];TV.res[TV.k]=ok;
  S.seen[q.i]=(S.seen[q.i]||0)+1;
  $('#tvOpts').querySelectorAll('button').forEach((b,j)=>{b.disabled=true;if(TV.opts[j]===q.a[0])b.classList.add('right');else if(j===i)b.classList.add('wrong')});
- const gain=qStars(q);if(ok){TV.score++;S.stars+=gain;SFX.ok()}else SFX.bad();updHud();save();
- TV.streak=ok?(TV.streak||0)+1:0;$('#tvStreak').textContent=TV.streak>=3?`🔥 ${TV.streak} in a row!`:'';tvReact(ok);
- const f=$('#tvFact');f.innerHTML=(ok?'<b class="good">Correct!</b> '+(gain>1?`<span class="tvStars">+${'★'.repeat(gain)}</span> `:''):'<b class="bad">Not quite.</b> ')+(q.f?esc(q.f):ok?'':'The answer was '+esc(q.a[0])+'.')+(q.ep?`<span class="tvEp">📺 ${esc(q.ep)}</span>`:'');f.classList.remove('hidden');
+ const gain=qStars(q);TV.streak=ok?(TV.streak||0)+1:0;let pts=0,mul=1,again=false;
+ if(ok){TV.score++;S.stars+=gain;S.right=S.right||{};again=!!S.right[q.i];S.right[q.i]=(S.right[q.i]||0)+1;mul=streakMul(TV.streak);
+  pts=Math.round(qPts(q)*(again?PTS.again:1)*mul);addScore(pts,null);TV.pts=(TV.pts||0)+pts;SFX.ok()}else SFX.bad();updHud();save();$('#tvStreak').textContent=TV.streak>=3?`🔥 ${TV.streak} in a row!`:'';tvReact(ok);
+ const f=$('#tvFact');f.innerHTML=(ok?'<b class="good">Correct!</b> '+`<span class="tvPts">+${pts}${mul>1?` <small>×${mul} streak</small>`:''}${again?' <small>(asked before)</small>':''}</span> `:'<b class="bad">Not quite.</b> ')+(q.f?esc(q.f):ok?'':'The answer was '+esc(q.a[0])+'.')+(q.ep?`<span class="tvEp">📺 ${esc(q.ep)}</span>`:'');f.classList.remove('hidden');
  $('#tvNext').textContent=TV.k+1<TV.qs.length?'Next ▶':'Finish ▶';$('#tvNext').classList.remove('hidden');try{$('#tvNext').scrollIntoView({block:'nearest'})}catch(e){}}
 function nextQ(){if(!TV||!TV.answered)return;TV.k++;if(TV.k<TV.qs.length)renderQ();else endTrivia()}
-function endTrivia(){const won=TV.score>=TV.need;$('#tvBody').classList.add('hidden');const r=$('#tvRes');r.classList.remove('hidden');
+function endTrivia(){const won=TV.score>=TV.need;if(TV.score===TV.qs.length&&TV.qs.length>=4&&!TV.perf){TV.perf=1;TV.pts=(TV.pts||0)+addScore(PTS.perfect,'Perfect quiz!');save()}$('#tvBody').classList.add('hidden');const r=$('#tvRes');r.classList.remove('hidden');
  $('#tvProg').innerHTML=TV.qs.map((_,i)=>`<i class="${TV.res[i]?'ok':'no'}"></i>`).join('');
  let h=TV.quick?'':`<canvas class="rp" id="tvRP" width="132" height="132"></canvas><div class="score">${TV.score} / ${TV.qs.length}</div>`;
  const rl=reactLines(TV.who)[won?'win':'lose'];if(!TV.quick&&rl)h+=`<p class="rsay">“${esc(fill(pickOne(rl)))}”</p>`;
@@ -1326,7 +1342,7 @@ function spawnEggs(nosave){Zn.objs=Zn.objs.filter(o=>!o.egg);Zn.acts=Zn.acts.fil
   for(const n of e.npcs||[]){const[x,y]=n.spots[(R()*n.spots.length)|0];out.push({id:'egg_'+e.id+'_'+n.name,name:n.name,cast:!n.animal,x,y,dir:n.dir||'down',look:n.look,egg:e.id,talk:'egg',
    wander:n.wander?[Math.max(0,x-4),Math.max(0,y-3),9,7]:null,walkOn:n.animal?['grass','path']:['walk','path','grass']})}}
  return out}
-function eggFound(id){if(!S.eggs)S.eggs={};if(S.eggs[id])return;S.eggs[id]=Date.now();save();const n=Object.keys(S.eggs).length;toast(`🥚 Secret sighting! (${n}/${EGGS.length})`);[784,988,1175].forEach((f,i)=>beep(f,.1,'triangle',.05,i*.08))}
+function eggFound(id){if(!S.eggs)S.eggs={};if(S.eggs[id])return;S.eggs[id]=Date.now();addScore(PTS.egg,null);save();const n=Object.keys(S.eggs).length;toast(`🥚 Secret sighting! (${n}/${EGGS.length}) · +${PTS.egg}`);[784,988,1175].forEach((f,i)=>beep(f,.1,'triangle',.05,i*.08))}
 function eggTalk(id){const e=EGGS.find(q=>q.id===id);eggFound(id);say(e.lines.map(l=>Object.assign({},l)))}
 function eggIcon(e){const L=e.look||(e.npcs&&e.npcs[0].look),sp=L&&charSprites(L);
  if(e.id==='porsche'&&hdProps.carcover){const p=hdProps.carcover,[c,g]=mk(128,128),h=120*p.height/p.width;art(g,p,4,64-h/2,120,h);c.hd=true;return c}
@@ -1377,7 +1393,7 @@ function closePanels(){if(!$('#subway').classList.contains('hidden')){subwayArme
 function openHelp(){state='menu';setupHelpDiff();$('#help').classList.remove('hidden')}
 
 /* ===================== HUD ===================== */
-function updHud(){if(!S)return;$('#cntItems').textContent=`${Object.keys(S.items).length}/${ITEMS.length}`;$('#cntStars').textContent=S.stars}
+function updHud(){if(!S)return;$('#cntItems').textContent=`${Object.keys(S.items).length}/${ITEMS.length}`;$('#cntStars').textContent=(S.score||0).toLocaleString()}
 let lastHonk=-99;
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2200)}
 
@@ -1556,7 +1572,7 @@ function setupTitle(){const sw=(id,arr,key,isCol=true)=>{$(id).innerHTML=arr.map
  $('#profList').innerHTML=list.length?`<div class="pl">Saved players</div><div id="contRow"><select id="pCont">${list.map(p=>`<option value="${esc(p.name)}">${esc(p.name)} · ${p.mode==='story'?(p.story&&p.story.done?'Story done':'Story S'+((p.story&&p.story.s||0)+1)):'Free Play'} · ${Object.keys(p.items||{}).length}/${ITEMS.length}</option>`).join('')}</select><div id="contBtns"><button id="btnCont">Continue ▶</button><button id="btnDel" title="Remove this player" aria-label="Remove this player">🗑</button></div><div id="delAsk" class="hidden"><span id="delMsg"></span><div><button id="delYes">Remove</button><button id="delNo">Keep</button></div></div></div>`:'';
  setupRemove();
  if(list.length)$('#btnCont').onclick=()=>{const p=loadStore().saves[$('#pCont').value];if(p)begin(p,false)}}
-function begin(s,isNew){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();AC.resume();music.next=AC.currentTime+.2}catch(e){}S=s;S.equip=S.equip||{};S.eggs=S.eggs||{};refreshPlayer();$('#title').classList.add('hidden');$('#hud').classList.remove('hidden');
+function begin(s,isNew){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();AC.resume();music.next=AC.currentTime+.2}catch(e){}S=s;S.equip=S.equip||{};S.eggs=S.eggs||{};backfillScore(S);refreshPlayer();$('#title').classList.add('hidden');$('#hud').classList.remove('hidden');
  // v1.8 widened the streets by three rows; saves from before then are moved to match
  if(!S.v18){if(ZONES[S.zone]&&ZONES[S.zone].wide&&S.y>=15)S.y+=3;S.v18=1}
  loadZone(S.zone||'village',S.x??15,S.y??10,S.dir||'up');

@@ -185,6 +185,7 @@ function storyRun(p,n){const who=(n&&n.name)||p.who||(p.quiz&&p.quiz.who)||'',li
  const last=lines[lines.length-2];if(last){last.choices=lines.pop().choices}
  say(lines)}
 function storyAdvance(){const st=storyState();st.k++;const sea=STORY[st.s];
+ addScore(PTS.step,'Story step',true);if(st.k>=sea.steps.length)addScore(st.s>=STORY.length-1?PTS.season+PTS.finale:PTS.season,st.s>=STORY.length-1?'The series is complete!':`Season ${st.s+1} complete`);
  if(st.k>=sea.steps.length){
   if(st.s>=STORY.length-1){st.done=true;save();updObjective();if(STORY[st.s].steps.some(x=>x.final))setTimeout(()=>{if(typeof showCredits==='function')showCredits()},400);return}
   st.s++;st.k=0;save();showSeasonCard(st.s,`Season ${st.s} complete!`)}

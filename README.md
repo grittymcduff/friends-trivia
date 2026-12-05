@@ -6,6 +6,14 @@ A private, Pokémon-style pixel-art trivia adventure set in Friends' Greenwich V
 
 The game is served from pixellabarcade.com by a Cloudflare Worker that reads this repo's GitHub Pages site, so pushing here still publishes it. The old github.io address now carries a player's saves to the new address (the first script in `src/shell.html`); add `?stay=1` to the old address to skip that while testing. A copy installed on a phone's home screen is left where it is, since it keeps its own saves.
 
+## v2.5: Score
+
+- A real score that shows how well you know the show. It's the first leaderboard tab and the ✨ number in the top-right counter.
+- Right answers: 50 easy, 100 regular, 200 hard, 300 Superfan. Streaks multiply them (×1.2 at 3 in a row, ×1.5 at 5, ×2 at 10). A question you've already got right is worth a tenth, so replaying easy quizzes can't buy a high score.
+- Bonuses: perfect quiz +250, keepsake +300, Superfan Extra +1,000, secret sighting +400, story step +100, season +500, finishing the series +2,500, new place +50.
+- The quiz shows what each answer earned ("+120 ×1.2 streak"); other points pop up in the corner. "How scores work" is in the leaderboard.
+- Older saves get a starting score worked out from what they'd already done. Leaderboard tabs are now Score, Keepsakes and Story. Run the updated `server/ft_leaderboard.sql` again to add the score column.
+
 ## v2.4: Live leaderboard
 
 - **🏅 Leaderboard** on the title screen (top left) and in the in-game top row. Three boards: **Keepsakes** (out of 37), **Stars** and **Story** (season reached, "Finished" at the top). Top 20, with your own players highlighted, plus where they stand if they're further down.

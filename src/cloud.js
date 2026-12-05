@@ -95,24 +95,24 @@ function fcNews(){let seen=false;try{seen=!!localStorage.getItem('friendsTrivia_
  try{localStorage.setItem('friendsTrivia_newsCloud','1')}catch(e){}
  const hide=()=>el.classList.remove('on');
  $('#cnGo').onclick=()=>{hide();openCloud()};$('#cnX').onclick=hide;
- setTimeout(()=>{if(state==='title')el.classList.add('on')},300);setTimeout(hide,12300);
- const w=setInterval(()=>{if(state!=='title'||!el.classList.contains('on')){hide();clearInterval(w)}},250)}
+ setTimeout(()=>{if(state!=='title')return;el.classList.add('on');
+  const w=setInterval(()=>{if(state!=='title'||!el.classList.contains('on')){hide();clearInterval(w)}},250)},300);setTimeout(hide,12300)}
 
 /* =====================================================================
    v2.4 Live leaderboard (server/ft_leaderboard.sql).
    Anyone can look. Players signed in with Google show up automatically, under the names they gave
    their players, and can hide themselves from the cloud panel. Scores go up after each cloud sync.
    ===================================================================== */
-const LB={kind:'keepsakes',last:''};
+const LB={kind:'score',last:''};
 function lbOn(){try{return localStorage.getItem('friendsTrivia_board')!=='off'}catch(e){return true}}
 function lbSet(on){try{localStorage.setItem('friendsTrivia_board',on?'on':'off')}catch(e){}LB.last='';lbPush(true);toast(on?'🏅 Your players are on the leaderboard':'🏅 Your players are hidden from the leaderboard')}
-function lbRows(){const sv=loadStore().saves||{};return Object.values(sv).slice(0,12).map(p=>({player:String(p.name||'').slice(0,24),
- keepsakes:Math.min(37,Object.keys(p.items||{}).length),stars:p.stars|0,
+function lbRows(){const sv=loadStore().saves||{};Object.values(sv).forEach(p=>{try{backfillScore(p)}catch(e){}});return Object.values(sv).slice(0,12).map(p=>({player:String(p.name||'').slice(0,24),
+ keepsakes:Math.min(37,Object.keys(p.items||{}).length),stars:p.stars|0,score:Math.max(0,Math.min(5e6,p.score|0)),
  season:p.mode==='story'&&p.story?(p.story.done?11:(p.story.s|0)+1):0})).filter(r=>r.player)}
 async function lbPush(force){if(!FC.user)return;const rows=lbOn()?lbRows():[],key=JSON.stringify(rows);if(!force&&key===LB.last)return;
  try{const r=await FC.sb.rpc('ft_board_set',{p_rows:rows});if(!r.error)LB.last=key}catch(e){}}
 function lbSeason(n){return n>=11?'🎉 Finished':n?`Season ${n}`:'—'}
-function lbVal(r){return LB.kind==='keepsakes'?`🏆 ${r.keepsakes}/37`:LB.kind==='stars'?`⭐ ${r.stars}`:lbSeason(r.season)}
+function lbVal(r){return LB.kind==='score'?`✨ ${(r.score|0).toLocaleString()}`:LB.kind==='keepsakes'?`🏆 ${r.keepsakes}/37`:LB.kind==='stars'?`⭐ ${r.stars}`:lbSeason(r.season)}
 async function lbLoad(){const box=$('#lbList');box.innerHTML='<p class="sm">Loading…</p>';
  try{const sb=await fcSb();if(FC.user)await lbPush();const r=await sb.rpc('ft_board_top',{p_kind:LB.kind});if(r.error)throw r.error;const d=r.data||{top:[],mine:[]};
   const row=x=>`<li class="${x.me?'me':''}"><b>${x.pos<=3?['🥇','🥈','🥉'][x.pos-1]:x.pos+'.'}</b><span>${esc(x.player)}</span><i>${lbVal(x)}</i></li>`;

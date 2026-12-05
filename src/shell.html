@@ -326,11 +326,15 @@ body{position:fixed;inset:0;width:100%;height:100%}
 #cloudNews button{font-size:11px;padding:3px 9px}#cnGo{flex:1;background:linear-gradient(#e9f3ff,#cfe2f7)}#cnX{padding:3px 7px!important}
 #lbP{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:380px;max-height:380px;overflow:auto;overscroll-behavior:contain;z-index:50;padding:10px 14px;font-size:12px;pointer-events:auto}
 #lbP .lbh{display:flex;justify-content:space-between;align-items:center}#lbP h3{margin:0;font-size:15px}#lbP .lbh button{font-size:11px;padding:3px 9px}
+#lbHow{font-size:11px;margin:0 0 6px;color:#5a4a3a}#lbHow summary{cursor:pointer;font-weight:700}#lbHow ul{margin:4px 0 0;padding-left:16px}#lbP #lbHow li{display:list-item;border:none;padding:0;margin:1px 0}
 #lbP .tabs{display:flex;gap:5px;margin:8px 0}#lbP .tabs button{flex:1;font-size:11px;padding:4px 6px}#lbP .tabs button.on{background:linear-gradient(#ffe27a,#f2c23a);box-shadow:0 0 0 2px #c9952a}
 #lbP ol{list-style:none;margin:0;padding:0}#lbP li{display:flex;gap:8px;align-items:center;padding:4px 6px;border-bottom:1px dashed #d8c3a0}
 #lbP li b{width:28px;text-align:center}#lbP li span{flex:1;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#lbP li i{font-style:normal;font-weight:800;font-variant-numeric:tabular-nums}
 #lbP li.me{background:#fff3c4;border-radius:6px}#lbP ol.mine{margin-top:6px;border-top:2px solid #c9952a}#lbP .sm{font-size:11px;color:#6a5a4a;margin:6px 0 0}#lbP .err{color:#a0402a}
 
+#scorePop{position:absolute;right:14px;top:66px;z-index:30;pointer-events:none;font:800 13px 'Nunito',system-ui,sans-serif;color:#7a4a00;background:#fff3c4;border:2px solid #c9952a;border-radius:9px;padding:3px 9px;opacity:0}
+#scorePop.on{animation:spop 2.2s ease-out}@keyframes spop{0%{opacity:0;transform:translateY(6px)}12%,70%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-8px)}}
+.tvPts{font-weight:900;color:#7a4a00;font-family:'Nunito',system-ui,sans-serif}.tvPts small{font-weight:700;color:#a06a14}
 </style></head><body><div id="rotate"><h2>The One With <b>The Trivia Game</b></h2><div class="ph"></div><p>Turn your phone sideways to play.</p><div class="tip"><b>Screen won't turn?</b> Rotation Lock may be on. Swipe down from the top-right corner to open Control Center, and tap the lock with the circular arrow to turn it off.</div></div><div id="loadCover"><h1>The One With <b>The Trivia Game</b></h1><div class="bar"><div id="loadBar"></div></div><p>Pouring the coffee…</p></div>
 <div id="wrap"><div id="holder"><div id="game">
  <canvas id="cv"></canvas>
@@ -338,7 +342,7 @@ body{position:fixed;inset:0;width:100%;height:100%}
   <div id="zoneTag" class="box">Greenwich Village</div>
   <div id="objTag" class="box hidden" title="Your next story step (click to see the season)"><b id="objSea"></b><span id="objGoal"></span><i id="objHop"></i></div>
   <div id="topRow"><button id="btnHelp" title="How to play"><b>?</b> Help</button><button id="btnMap" title="Map (M)">🗺 Map</button><button id="btnColl" title="Shelf (C)">🏆 Shelf</button><button id="btnLb" title="Leaderboard">🏅</button>
-   <div id="counts" class="box"><span title="Collectibles">🏆 <b id="cntItems">0/12</b></span><span title="Correct answers">⭐ <b id="cntStars">0</b></span></div></div>
+   <div id="counts" class="box"><span title="Collectibles">🏆 <b id="cntItems">0/12</b></span><span title="Score">✨ <b id="cntStars">0</b></span></div></div>
   <button id="btnSet" title="Settings">⚙︎ Settings ▾</button>
   <div id="setMenu" class="box hidden">
    <button id="btnSnd">🔊 Sound on</button>
@@ -350,9 +354,11 @@ body{position:fixed;inset:0;width:100%;height:100%}
  <div id="toast" class="box"></div>
  <div id="cloudP" class="box hidden"></div>
  <div id="lbP" class="box hidden"><div class="lbh"><h3>🏅 Leaderboard</h3><button id="lbX">Close ✕</button></div>
-  <div class="tabs"><button data-k="keepsakes">🏆 Keepsakes</button><button data-k="stars">⭐ Stars</button><button data-k="season">📺 Story</button></div>
+  <div class="tabs"><button data-k="score">✨ Score</button><button data-k="keepsakes">🏆 Keepsakes</button><button data-k="season">📺 Story</button></div>
+  <details id="lbHow"><summary>How scores work</summary><ul><li>Right answers: 50 easy · 100 regular · 200 hard · 300 Superfan</li><li>Streaks: ×1.2 at 3 in a row, ×1.5 at 5, ×2 at 10</li><li>A question you've already got right is worth a tenth</li><li>Perfect quiz +250 · keepsake +300 · Superfan Extra +1,000 · secret sighting +400</li><li>Story step +100 · season +500 · finishing the series +2,500 · new place +50</li></ul></details>
   <div id="lbList"></div><p id="lbFoot" class="sm"></p></div>
  <div id="cloudNews" class="box"><b>✨ New: Cloud save &amp; leaderboard</b><span>Sign in with Google to keep your players on any phone or computer, and join the 🏅 leaderboard.</span><div><button id="cnGo">Try it</button><button id="cnX" aria-label="Dismiss">✕</button></div></div>
+ <div id="scorePop"></div>
  <div id="storyBanner" class="box"><b id="sbSea"></b><span id="sbGoal"></span></div>
  <div id="dlg" class="box hidden"><div id="dlgName"></div><div id="dlgText"></div><div id="dlgChoices"></div><div id="dlgMore">▼</div></div>
  <div id="triv" class="box hidden">
