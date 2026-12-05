@@ -6,6 +6,13 @@ A private, Pokémon-style pixel-art trivia adventure set in Friends' Greenwich V
 
 The game is served from pixellabarcade.com by a Cloudflare Worker that reads this repo's GitHub Pages site, so pushing here still publishes it. The old github.io address now carries a player's saves to the new address (the first script in `src/shell.html`); add `?stay=1` to the old address to skip that while testing. A copy installed on a phone's home screen is left where it is, since it keeps its own saves.
 
+## v2.4: Live leaderboard
+
+- **🏅 Leaderboard** on the title screen (top left) and in the in-game top row. Three boards: **Keepsakes** (out of 37), **Stars** and **Story** (season reached, "Finished" at the top). Top 20, with your own players highlighted, plus where they stand if they're further down.
+- Anyone can look. Players signed in with Google (☁️ Cloud save) are added automatically after each sync, under the names they gave their players, never their Google name. "Hide my players" in the leaderboard or the cloud panel takes them off right away.
+- The sign-in panel, the one-time title note and the leaderboard itself all say that signing in adds you to the board.
+- The database rejects impossible scores (more than 37 keepsakes, past season 10). Setup: run `server/ft_leaderboard.sql` in the trivia project's SQL Editor, after `server/ft_cloud_saves.sql`.
+
 ## v2.3: Cloud save
 
 - A small one-time note in the corner of the title screen points out the new cloud save (once per device, only when not signed in; it fades away after 12 seconds).

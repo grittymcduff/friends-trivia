@@ -1515,7 +1515,7 @@ function setupTouch(){coarse=matchMedia('(pointer:coarse)').matches;$('#game').c
  cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);cv.addEventListener('lostpointercapture',end);
  // keep the page itself from scrolling, bouncing or swiping back while steering
  for(const ev of['touchstart','touchmove'])cv.addEventListener(ev,e=>e.preventDefault(),{passive:false});
- document.addEventListener('touchmove',e=>{if(!e.target.closest('#coll,#help,#mapP,#board,#triv,#subway,#vs,.scroll')||!scrollsInside(e.target))e.preventDefault()},{passive:false});
+ document.addEventListener('touchmove',e=>{if(!e.target.closest('#coll,#help,#mapP,#board,#triv,#subway,#vs,#lbP,#cloudP,.scroll')||!scrollsInside(e.target))e.preventDefault()},{passive:false});
  $('#btnA').addEventListener('pointerdown',e=>{e.preventDefault();pressA()});$('#btnB').addEventListener('pointerdown',e=>{e.preventDefault();pressB()})}
 $('#dlg').addEventListener('click',()=>{if(state==='dialog'&&!(dCur&&dCur.choices))dlgAdvance()});
 $('#tvNext').onclick=nextQ;
@@ -1527,7 +1527,7 @@ $('#btnHelp').onclick=()=>{if(state==='world')openHelp()};
 $('#btnSnd').onclick=toggleMute;$('#objTag').onclick=()=>{if(STORY_ON()&&state==='world'&&!storyState().done)showSeasonCard(storyState().s)};{const r=$('#musVol');if(r){r.value=musicVol;r.oninput=()=>setMusicVol(+r.value)}}
 $('#btnZoom').onclick=()=>cycleZoom();
 $('#boardClose').onclick=closeBoard;   // v2.2: leaderboard buttons removed (a live one may come later)
-$('#btnCloud').onclick=openCloud;$('#btnSetCloud').onclick=openCloud;
+$('#btnCloud').onclick=openCloud;$('#btnLb').onclick=()=>{if(state==='world')openBoardLive()};$('#btnLbT').onclick=openBoardLive;$('#btnSetCloud').onclick=openCloud;
 $('#btnSet').onclick=e=>{e.stopPropagation();$('#setMenu').classList.toggle('hidden')};
 document.addEventListener('pointerdown',e=>{const m=$('#setMenu');if(!m.classList.contains('hidden')&&!m.contains(e.target)&&e.target.id!=='btnSet')m.classList.add('hidden')});
 $('#btnCopy').onclick=()=>{const t=$('#myCode');t.select();let ok=false;try{navigator.clipboard.writeText(t.value).then(()=>{$('#importMsg').textContent='Copied! Text it to her (or paste it anywhere).'}).catch(()=>{$('#importMsg').textContent='Select the code above and copy it.'});ok=true}catch(e){}if(!ok)$('#importMsg').textContent='Select the code above and copy it.'};
@@ -1578,7 +1578,7 @@ function fit(){const vv=window.visualViewport,cs=getComputedStyle($('#wrap')),px
  const wr=$('#wrap');wr.style.height=h+'px';wr.style.top=(vv?vv.offsetTop:0)+'px'}
 addEventListener('resize',fit);addEventListener('orientationchange',()=>setTimeout(fit,300));if(window.visualViewport){visualViewport.addEventListener('resize',fit);visualViewport.addEventListener('scroll',fit)}
 let last=performance.now(),saveT=0;
-function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;clock+=dt;{const pn=state==='menu'&&!$('#subway').classList.contains('hidden');if(pn!==loop.pn){loop.pn=pn;$('#game').classList.toggle('panel',pn)}}{const busy=state==='trivia'||state==='vs';if(busy!==loop.busy){loop.busy=busy;$('#game').classList.toggle('busy',busy);if(busy)$('#setMenu').classList.add('hidden')}}if(((clock*4)|0)!==loop.k){loop.k=(clock*4)|0;checkChapter()}
+function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;clock+=dt;{const pn=(state==='menu'&&!$('#subway').classList.contains('hidden'))||!$('#lbP').classList.contains('hidden')||!$('#cloudP').classList.contains('hidden');if(pn!==loop.pn){loop.pn=pn;$('#game').classList.toggle('panel',pn)}}{const busy=state==='trivia'||state==='vs';if(busy!==loop.busy){loop.busy=busy;$('#game').classList.toggle('busy',busy);if(busy)$('#setMenu').classList.add('hidden')}}if(((clock*4)|0)!==loop.k){loop.k=(clock*4)|0;checkChapter()}
  if(Zn&&S&&state!=='title'){updPlayer(dt);updNpcs(dt);updTaxis(dt);updWalkers(dt);updDialog(dt);saveT+=dt;if(saveT>5){saveT=0;save()}draw()}
  syncTouch();requestAnimationFrame(loop)}
 setZoom(2,true);   // v2.0.5: always open in Normal (Far draws much more of the street each frame and can lag); the zoom button still changes it

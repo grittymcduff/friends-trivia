@@ -59,10 +59,10 @@ async function fcSync(tries=3){const u=FC.user;if(!u||FC.busy)return;FC.busy=tru
  try{for(let i=0;i<tries;i++){
    const r=await FC.sb.rpc('ft_save_get');if(r.error)throw r.error;const cloud=r.data,cv=cloud&&cloud.save||{saves:{},gone:{}};
    const merged=fcMerge(fcLocal(),cv);fcApply(merged);
-   if(cloud&&fcSame(merged,{saves:cv.saves||{},gone:cv.gone||{}})){fcSetMeta({uid:u.id,dirty:false});FC.last=Date.now();return}
+   if(cloud&&fcSame(merged,{saves:cv.saves||{},gone:cv.gone||{}})){fcSetMeta({uid:u.id,dirty:false});FC.last=Date.now();lbPush();return}
    const p=await FC.sb.rpc('ft_save_put',{p_save:merged,p_base:cloud?cloud.at:null});if(p.error)throw p.error;
    if(p.data&&p.data.conflict)continue;   // another device saved in between: merge again
-   fcSetMeta({uid:u.id,dirty:false});FC.last=Date.now();return}}
+   fcSetMeta({uid:u.id,dirty:false});FC.last=Date.now();lbPush();return}}
  catch(e){FC.err=String(e&&e.message||e)}
  finally{FC.busy=false;fcUI()}}
 function fcUpload(now){clearTimeout(FC.timer);FC.timer=0;if(!FC.user)return Promise.resolve();
@@ -75,14 +75,16 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&FC.user&&f
 function fcUI(){const b=$('#btnCloud');if(b)b.textContent=FC.user?'☁️ Cloud: on':'☁️ Cloud save';const s=$('#btnSetCloud');if(s)s.textContent=FC.user?'☁️ Cloud save: on':'☁️ Cloud save';
  const p=$('#cloudP');if(!p||p.classList.contains('hidden'))return;
  if(!FC.user){p.innerHTML=`<h3>☁️ Cloud save</h3><p>Sign in with Google to keep your players on your account. Then they'll be waiting on any phone, tablet or computer you play on.</p>
+  <p>🏅 Signing in also puts your players on the <b>leaderboard</b>, under the names you gave them (never your Google name). You can switch that off any time.</p>
   <p class="sm">Your game keeps saving on this device either way. Only your players' progress is stored; nothing is posted or shared. <a href="privacy.html" target="_blank" rel="noopener">Privacy</a></p>
   <div class="row"><button id="fcIn" class="go">Sign in with Google</button><button id="fcX">Not now</button></div>`;
   $('#fcIn').onclick=fcSignIn}
  else{const n=Object.keys(loadStore().saves||{}).length;
   p.innerHTML=`<h3>☁️ Cloud save is on</h3><p>Signed in as <b>${esc(fcWho())}</b>.<br>${n} player${n===1?'':'s'} kept on your account · synced ${FC.busy?'now…':fcAgo(FC.last)}</p>
+  <p>🏅 Leaderboard: <b>${lbOn()?'your players are on it':'hidden'}</b> · <a href="#" id="fcLb">${lbOn()?'Hide my players':'Show my players'}</a></p>
   ${FC.err?'<p class="sm err">Couldn\'t reach the cloud just now. It will try again on its own.</p>':''}
   <div class="row"><button id="fcSync" class="go">Sync now</button><button id="fcOut">Sign out</button><button id="fcX">Close</button></div>`;
-  $('#fcSync').onclick=()=>fcSync();$('#fcOut').onclick=fcSignOut}
+  $('#fcSync').onclick=()=>fcSync();$('#fcOut').onclick=fcSignOut;$('#fcLb').onclick=e=>{e.preventDefault();lbSet(!lbOn());fcUI()}}
  $('#fcX').onclick=()=>p.classList.add('hidden')}
 function openCloud(){const p=$('#cloudP');p.classList.remove('hidden');$('#setMenu').classList.add('hidden');fcUI();if(FC.user&&!FC.busy)fcSync()}
 
@@ -93,4 +95,36 @@ function fcNews(){let seen=false;try{seen=!!localStorage.getItem('friendsTrivia_
  try{localStorage.setItem('friendsTrivia_newsCloud','1')}catch(e){}
  const hide=()=>el.classList.remove('on');
  $('#cnGo').onclick=()=>{hide();openCloud()};$('#cnX').onclick=hide;
- setTimeout(()=>{if(state==='title')el.classList.add('on')},300);setTimeout(hide,12300)}
+ setTimeout(()=>{if(state==='title')el.classList.add('on')},300);setTimeout(hide,12300);
+ const w=setInterval(()=>{if(state!=='title'||!el.classList.contains('on')){hide();clearInterval(w)}},250)}
+
+/* =====================================================================
+   v2.4 Live leaderboard (server/ft_leaderboard.sql).
+   Anyone can look. Players signed in with Google show up automatically, under the names they gave
+   their players, and can hide themselves from the cloud panel. Scores go up after each cloud sync.
+   ===================================================================== */
+const LB={kind:'keepsakes',last:''};
+function lbOn(){try{return localStorage.getItem('friendsTrivia_board')!=='off'}catch(e){return true}}
+function lbSet(on){try{localStorage.setItem('friendsTrivia_board',on?'on':'off')}catch(e){}LB.last='';lbPush(true);toast(on?'🏅 Your players are on the leaderboard':'🏅 Your players are hidden from the leaderboard')}
+function lbRows(){const sv=loadStore().saves||{};return Object.values(sv).slice(0,12).map(p=>({player:String(p.name||'').slice(0,24),
+ keepsakes:Math.min(37,Object.keys(p.items||{}).length),stars:p.stars|0,
+ season:p.mode==='story'&&p.story?(p.story.done?11:(p.story.s|0)+1):0})).filter(r=>r.player)}
+async function lbPush(force){if(!FC.user)return;const rows=lbOn()?lbRows():[],key=JSON.stringify(rows);if(!force&&key===LB.last)return;
+ try{const r=await FC.sb.rpc('ft_board_set',{p_rows:rows});if(!r.error)LB.last=key}catch(e){}}
+function lbSeason(n){return n>=11?'🎉 Finished':n?`Season ${n}`:'—'}
+function lbVal(r){return LB.kind==='keepsakes'?`🏆 ${r.keepsakes}/37`:LB.kind==='stars'?`⭐ ${r.stars}`:lbSeason(r.season)}
+async function lbLoad(){const box=$('#lbList');box.innerHTML='<p class="sm">Loading…</p>';
+ try{const sb=await fcSb();if(FC.user)await lbPush();const r=await sb.rpc('ft_board_top',{p_kind:LB.kind});if(r.error)throw r.error;const d=r.data||{top:[],mine:[]};
+  const row=x=>`<li class="${x.me?'me':''}"><b>${x.pos<=3?['🥇','🥈','🥉'][x.pos-1]:x.pos+'.'}</b><span>${esc(x.player)}</span><i>${lbVal(x)}</i></li>`;
+  const shown=new Set(d.top.filter(x=>x.me).map(x=>x.player)),extra=(d.mine||[]).filter(x=>!shown.has(x.player));
+  box.innerHTML=d.top.length?`<ol>${d.top.map(row).join('')}</ol>${extra.length?`<ol class="mine">${extra.map(row).join('')}</ol>`:''}<p class="sm">${d.total} player${d.total===1?'':'s'} on this board</p>`
+   :'<p class="sm">Nobody on this board yet. Be the first!</p>'}
+ catch(e){box.innerHTML='<p class="sm err">Couldn\'t load the leaderboard just now. Try again in a moment.</p>'}}
+function lbFoot(){const f=$('#lbFoot');if(!f)return;
+ f.innerHTML=FC.user?(lbOn()?'Your signed-in players are on the board. <a href="#" id="lbHide">Hide them</a>':'Your players are hidden. <a href="#" id="lbHide">Show them</a>')
+  :'Want to be on it? <a href="#" id="lbSign">Sign in with Google</a> (☁️ Cloud save) and your players are added automatically.';
+ const h=$('#lbHide');if(h)h.onclick=e=>{e.preventDefault();lbSet(!lbOn());lbFoot();setTimeout(lbLoad,600)};
+ const g=$('#lbSign');if(g)g.onclick=e=>{e.preventDefault();$('#lbP').classList.add('hidden');openCloud()}}
+function openBoardLive(){const p=$('#lbP');p.classList.remove('hidden');$('#setMenu').classList.add('hidden');if(state==='world')state='menu';
+ p.querySelectorAll('[data-k]').forEach(b=>{b.classList.toggle('on',b.dataset.k===LB.kind);b.onclick=()=>{LB.kind=b.dataset.k;openBoardLive()}});
+ $('#lbX').onclick=()=>{p.classList.add('hidden');if(state==='menu')state='world'};lbFoot();lbLoad()}
