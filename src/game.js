@@ -58,10 +58,23 @@ const HD_PROP_FILES={lamp:'prop_lamp',tree:'prop_tree_street',tree_park:'prop_tr
 const hdFacades={},hdGround={},hdVProps={};
 function loadVillageArt(){
  const get=(file,cb)=>{const im=new Image();im.onload=()=>cb(im);im.src=VG+file+'.png'};
- for(const k of HD_FACADES)get('bldg_'+k,im=>{hdFacades[k]=im});
  const rot=im=>{const[c,g]=mk(im.height,im.width);g.translate(im.height,0);g.rotate(Math.PI/2);g.drawImage(im,0,0);return c};
  for(const[t,f]of Object.entries(HD_GROUND))get(f,im=>{hdGround[t]=(t==='laneV'||t==='crossV')?rot(im):im});
  for(const[k,f]of Object.entries(HD_PROP_FILES))get(f,im=>{hdVProps[k]=im;carHDCache={}})}
+// v2.5.1: building fronts load per area (all 37 day+night fronts were ~390 MB decoded, which made
+// phone in-app browsers drop pictures). Only the current street's fronts stay in memory.
+const facWant=new Set(),facPend={};
+function facKeys(){const k=new Set();if(Zn)for(const o of Zn.objs)if(o.kind==='building'&&o.hd)k.add(o.hd);return k}
+function facLoad(kind,k){const id=kind+k;if(facPend[id])return;facPend[id]=1;const im=new Image();
+ im.onload=()=>{delete facPend[id];if(!facWant.has(k))return;if(kind==='d'){hdFacades[k]=im;facReadyCheck()}else nightFacades[k]=im};
+ im.onerror=()=>{delete facPend[id];facReadyCheck()};im.src=VG+(kind==='d'?'bldg_':'night_')+k+'.png'}
+function facSync(){const need=facKeys();facWant.clear();need.forEach(k=>facWant.add(k));
+ for(const k in hdFacades)if(!need.has(k))delete hdFacades[k];for(const k in nightFacades)if(!need.has(k))delete nightFacades[k];
+ for(const k of need)if(!hdFacades[k])facLoad('d',k);facNight=false}
+let facNight=false;function facNightWant(){if(facNight)return;facNight=true;for(const k of facWant)if(!nightFacades[k])facLoad('n',k)}
+let facWaiters=[];function facReady(){for(const k of facWant)if(!hdFacades[k]&&facPend['d'+k])return false;return true}
+function facReadyCheck(){if(facReady()){const w=facWaiters;facWaiters=[];w.forEach(f=>f())}}
+function facWhenReady(cb,max){if(facReady())return cb();let done=false;const go=()=>{if(!done){done=true;cb()}};facWaiters.push(go);setTimeout(go,max||2500)}
 // the parked/driving car template has a magenta body: repaint it per colour, keeping its shading
 let carHDCache={};
 function carHD(col,taxi,model){const k=(taxi?'taxi'+(model||''):col+(model||''));if(carHDCache[k])return carHDCache[k];
@@ -843,7 +856,7 @@ function fp(o){switch(o.kind){case'building':return rectT(o.x,o.y,o.w,o.h);
 function setSolid(x,y,v){if(x>=0&&y>=0&&x<Zn.w&&y<Zn.h)solid[y*Zn.w+x]=v}
 function gAt(x,y){return Zn.g[y*Zn.w+x]}
 function isDoor(x,y){return Zn.doors.some(d=>d.x===x&&d.y===y)}
-function loadZone(id,x,y,dir,nosave){Zn=ZONES[id];const eggNpcs=spawnEggs(nosave);solid=new Uint8Array(Zn.w*Zn.h);
+function loadZone(id,x,y,dir,nosave){Zn=ZONES[id];facSync();const eggNpcs=spawnEggs(nosave);solid=new Uint8Array(Zn.w*Zn.h);
  for(let i=0;i<Zn.g.length;i++)if(SOLID_T.has(Zn.g[i]))solid[i]=1;
  for(const o of Zn.objs){if(!o.spr)o.spr=makeObj(o);for(const[tx,ty]of fp(o))setSolid(tx,ty,1)}
  for(const d of Zn.doors)setSolid(d.x,d.y,0);
@@ -884,7 +897,7 @@ const INTROS={perk:["Central Perk. It smells like coffee and muffins, and the or
  barbados:["Barbados! Sun, sand, and some extremely competitive ping-pong."],montauk:["Montauk. A beach house, a long summer, and a very important day for Phoebe."],
  office:["Chandler's office. Rows of cubicles, a water cooler, and Chandler, the boss of all of it."],bloomies:["Bloomingdale's. Racks and racks of clothes you can't afford."],
  diner:["The Moondance Diner. Chrome, checkerboard floors, and a jukebox stuck in 1958."],museum:["The Museum of Prehistoric History. Ross's favorite place on Earth."],studio:["The set of Days of Our Lives. Lights, cameras, and Dr. Drake Ramoray."]};
-function warp(to,x,y,dir){SFX.door();state='fade';fadeT=0;const f=$('#fade');f.style.opacity=1;setTimeout(()=>{loadZone(to,x,y,dir);setTimeout(()=>{f.style.opacity=0;state='world';const intro=INTROS[to];if(intro&&!S.talked[to+'Intro']){S.talked[to+'Intro']=1;if(to==='perk')S.talked.perkIntro=1;save();say(intro)}},120)},250)}
+function warp(to,x,y,dir){SFX.door();state='fade';fadeT=0;const f=$('#fade');f.style.opacity=1;setTimeout(()=>{loadZone(to,x,y,dir);facWhenReady(()=>setTimeout(()=>{f.style.opacity=0;state='world';const intro=INTROS[to];if(intro&&!S.talked[to+'Intro']){S.talked[to+'Intro']=1;if(to==='perk')S.talked.perkIntro=1;save();say(intro)}},120))},250)}
 
 /* ===================== NPCs & taxis ===================== */
 function updNpcs(dt){for(const n of npcs){
@@ -1199,7 +1212,7 @@ function closeVs(){$('#vs').classList.add('hidden');VS=null;state=vsPrev==='vs'?
 /* ===================== v1.9.5: street life, day and night, the seasons ===================== */
 let walkers=[],flakes=[],ambT=0;
 const nightFacades={};
-function loadNightArt(){for(const k of HD_FACADES){const im=new Image();im.onload=()=>{nightFacades[k]=im};im.src='sprites/village/night_'+k+'.png'}}
+function loadNightArt(){}// night fronts now load per area (facNightWant)
 function timeMode(){try{return localStorage.getItem('friendsTrivia_time')||'auto'}catch(e){return'auto'}}
 function cycleTime(){const m=['auto','day','dusk','night'],n=m[(m.indexOf(timeMode())+1)%m.length];try{localStorage.setItem('friendsTrivia_time',n)}catch(e){}
  toast(n==='auto'?'Time of day: follows your clock':'Time of day: '+n)}
@@ -1260,7 +1273,7 @@ function drawAmbient(cx,cy,vw,vh,indoor,dt){if(indoor)return;const d=darkness(),
   if(o.x*16>cx+vw||o.x*16+w<cx)continue;const cols=['#ff4a4a','#4aff7a','#ffd84a','#5aa8ff'];
   ctx.strokeStyle='rgba(30,30,30,.6)';ctx.lineWidth=.5;ctx.beginPath();for(let x=0;x<=w;x+=2){const y=top+Math.sin(x/w*Math.PI*Math.max(2,o.w/3)*1)*1.5+1.5;x?ctx.lineTo(o.x*16+x,y):ctx.moveTo(o.x*16+x,y)}ctx.stroke();
   for(let x=3,i=0;x<w;x+=6,i++){const y=top+Math.sin(x/w*Math.PI*Math.max(2,o.w/3))*1.5+2.2,on=.55+.45*Math.sin(T*3+i*1.7);ctx.globalAlpha=on;ctx.fillStyle=cols[i%4];ctx.fillRect(o.x*16+x-.8,y-.8,1.6,1.6)}ctx.globalAlpha=1}
- if(d>0){ctx.save();ctx.globalCompositeOperation='multiply';ctx.fillStyle=`rgba(46,56,120,${Math.min(.85,d*1.5)})`;ctx.fillRect(cx-2,cy-2,vw+4,vh+4);ctx.restore();
+ if(d>0){facNightWant();ctx.save();ctx.globalCompositeOperation='multiply';ctx.fillStyle=`rgba(46,56,120,${Math.min(.85,d*1.5)})`;ctx.fillRect(cx-2,cy-2,vw+4,vh+4);ctx.restore();
   const a=Math.min(1,d*1.9);
   // lit windows
   for(const o of Zn.objs)if(o.kind==='building'&&o.hd&&nightFacades[o.hd]&&hdFacades[o.hd]){const im=hdFacades[o.hd],w=o.w*16,h=facadeH(o,im),by=(o.y+o.h)*16;if(o.x*16>cx+vw||o.x*16+w<cx)continue;
@@ -1575,7 +1588,7 @@ function setupTitle(){const sw=(id,arr,key,isCol=true)=>{$(id).innerHTML=arr.map
 function begin(s,isNew){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();AC.resume();music.next=AC.currentTime+.2}catch(e){}S=s;S.equip=S.equip||{};S.eggs=S.eggs||{};backfillScore(S);refreshPlayer();$('#title').classList.add('hidden');$('#hud').classList.remove('hidden');
  // v1.8 widened the streets by three rows; saves from before then are moved to match
  if(!S.v18){if(ZONES[S.zone]&&ZONES[S.zone].wide&&S.y>=15)S.y+=3;S.v18=1}
- loadZone(S.zone||'village',S.x??15,S.y??10,S.dir||'up');
+ loadZone(S.zone||'village',S.x??15,S.y??10,S.dir||'up');if(!facReady()){const f=$('#fade');f.style.transition='none';f.style.opacity=1;facWhenReady(()=>{f.style.transition='';f.style.opacity=0})}
  if(solid[player.y*Zn.w+player.x]){let best=null;for(let r=1;r<12&&!best;r++)for(let dy=-r;dy<=r&&!best;dy++)for(let dx=-r;dx<=r;dx++){const x=player.x+dx,y=player.y+dy;if(x>=0&&y>=0&&x<Zn.w&&y<Zn.h&&!solid[y*Zn.w+x]){best=[x,y];break}}
   if(best){player.x=player.fx=best[0];player.y=player.fy=best[1];player.px=best[0]*16;player.py=best[1]*16}}
  state='world';updHud();
