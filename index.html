@@ -3131,8 +3131,15 @@ function startTrivia(o){const tags=o.tags==='all'?null:o.tags.split(' '),d=S.dif
  // Only trim when enough questions are left to fill the round.
  const trim=f=>{const p=pool.filter(f);if(p.length>=o.n)pool=p};
  if(!sfDeck){if(d==='casual')trim(q=>!qTags(q).includes('sf')&&!qTags(q).includes('hard'));else if(d==='fan')trim(q=>!qTags(q).includes('sf'))}
+// v2.5.2: no give-aways. Skip questions whose right answer is the person asking, or the place you're standing in
+ // (Gunther asking "who works the counter?"), when only the right answer names them.
+ const GENERIC=/^(the|quiz|night|host|everyone|couch|trivia|quick|question|mr|mrs|ms|dr)$/i,low=x=>String(x).toLowerCase();
+ const giveKeys=[];const nm=o.who&&o.who.name;if(nm){giveKeys.push(low(nm));for(const w of String(nm).split(/[\s.]+/))if(w.length>2&&!GENERIC.test(w))giveKeys.push(low(w))}
+ if(Zn&&Zn.name)giveKeys.push(low(Zn.name));
+ const giveaway=q=>giveKeys.some(k=>low(q.a[0]).includes(k)&&!q.a.slice(1).some(x=>low(x).includes(k)));
+ trim(q=>!giveaway(q));
  const lvl=q=>d==='super'&&!sfDeck?(qStars(q)>1?0:200):d==='casual'?(qTags(q).includes('easy')?0:60):0;
- shuffle(pool);const pk=q=>(o.prefer&&qTags(q).includes(o.prefer)?0:1000)+lvl(q)+(S.seen[q.i]||0)*40;pool.sort((a,b)=>pk(a)-pk(b));
+ shuffle(pool);const pk=q=>(giveaway(q)?5000:0)+(o.prefer&&qTags(q).includes(o.prefer)?0:1000)+lvl(q)+(S.seen[q.i]||0)*40;pool.sort((a,b)=>pk(a)-pk(b));
  TV=Object.assign({qs:pool.slice(0,o.n),k:0,score:0,answered:false,res:[]},o);state='trivia';
  $('#triv').classList.remove('hidden');$('#triv').classList.toggle('quick',!!o.quick);$('#tvRes').classList.add('hidden');$('#tvBody').classList.remove('hidden');
  $('#tvName').textContent=o.who.name||(o.quick?'Quick Question':'Trivia');
